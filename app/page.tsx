@@ -53,12 +53,15 @@ function Home({ data }: { data: Data }) {
   const pend = occ.filter((r) => r.i.status === 'Pending').length;
   const over = occ.filter((r) => r.i.status === 'Overdue').length;
   const month = ymd(new Date()).slice(0, 7);
-  const collected = hs.flatMap((h) => h.payments).filter((p) => p.paidOn.startsWith(month)).reduce((a, p) => a + p.amount, 0);
+  const collected = hs.flatMap((h) => h.payments).filter((p) => p.month === month).reduce((a, p) => a + p.amount, 0);
+  const expected = occ.reduce((a, r) => a + r.h.rent.amount, 0);
+  const stillPending = Math.max(0, expected - collected);
   const go = (id: number) => { location.hash = `house-${id}`; };
   const stats: [string, string, string][] = [
     ['Occupied', `${occ.length}/${hs.length}`, 'houses with a tenant'],
     ['Awaiting payment', `${pend} / ${over}`, 'pending / overdue'],
-    ['Collected this month', inr(collected), fmtMonth(month)],
+    ['Collected this month', inr(collected), `of ${inr(stillPending)} pending`],
+    ['Expected this month', inr(expected), `${occ.length} occupied houses`],
   ];
 
   return (
@@ -68,7 +71,7 @@ function Home({ data }: { data: Data }) {
         <p className="muted mt-1">Rent and tenant details for the owners.</p>
       </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {stats.map(([k, v, sub]) => (
           <div key={k} className="card p-4">
             <div className="muted text-sm">{k}</div>
@@ -230,7 +233,7 @@ function HousePage({ h, update }: { h: House; update: Update }) {
           <Section t="Tenant details" act={t && !ending && <button className="btn btn-d" onClick={() => setEnding(true)}>End tenancy</button>}>
             {ending && t && (
               <div className="rounded-xl border line p-4 mb-3 grid sm:grid-cols-2 gap-3">
-                <p className="sm:col-span-2 font-semibold">Are you sure you want to end {t.name}’s tenancy? They will move to Previous tenants and the house becomes vacant.</p>
+                <p className="sm:col-span-2 font-semibold">Are you sure you want to end {t.name}’s tenancy?</p>
                 <F l="Leaving date" v={end.left} t="date" on={(v) => setEnd({ ...end, left: v })} />
                 <F l="Deposit settlement (for example, returned in full)" v={end.settlement} on={(v) => setEnd({ ...end, settlement: v })} />
                 <div className="flex gap-3 sm:col-span-2">
